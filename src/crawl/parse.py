@@ -2,11 +2,12 @@ import json, re
 import os
 _ROOT=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _D=lambda f: os.path.join(_ROOT,"data",f)
-RAW=json.load(open(_D('satusehat_playbook_raw_20261007.json')))
+RAW=json.load(open(_D('satusehat_playbook_raw_20261230.json')))
 PDFJ=json.load(open(_D('satusehat_playbook_pdf_20261007.json')))['modules']
 SHORT={"igd":"IGD","rawat-inap-new":"RANAP","kefarmasian":"FARMASI","data-kelahiran":"KELAHIRAN","inc":"INC","pnc":"PNC","rawat-jalan-gigi":"GIGI","gizi":"GIZI",
  "imunisasi-new":"IMUN","imunisasi-covid":"IMUNCOVID","mpdn":"MPDN","mtbs-prio":"MTBS","neonatus":"NEONATUS","pkpr-luar-gedung":"PKPR","klaim":"KLAIM","registrasi-jantung":"JANTUNG",
- "kanker":"KANKER","mata":"MATA","stroke":"STROKE","uronefro":"URONEFRO","rujukan-spesimen":"RUJSPES","shk":"SHK","skrining-ptm":"PTM","tuberkulosis":"TB","tumbuh-kembang-new":"TUMBANG","ubm":"UBM","zoonosis-rabies":"RABIES","mcu":"MCU","tanda-tangan-elektronik":"TTE"}
+ "kanker":"KANKER","mata":"MATA","stroke":"STROKE","uronefro":"URONEFRO","rujukan-spesimen":"RUJSPES","shk":"SHK","skrining-ptm":"PTM","tuberkulosis":"TB","tumbuh-kembang-new":"TUMBANG","ubm":"UBM","zoonosis-rabies":"RABIES","mcu":"MCU","tanda-tangan-elektronik":"TTE","upd":"UPD"}
+WEBNOW={"mtbs-prio"}   # dulu hanya PDF, sekarang halaman webnya lengkap
 HTMLLAMP={"mcu"}
 FIXWRAP={"mcu"}
 TAHAPFIX={"mcu":{"5":"5. Pengiriman Data Pemeriksaan Kesehatan Jiwa","6":"6. Pengiriman Data Pemeriksaan Penunjang Non Laboratorium","7":"7. Pengiriman Data Pemeriksaan Penunjang Radiologi","8":"8. Pengiriman Data Pemeriksaan Penunjang Laboratorium","9":"9. Pengiriman Data Rencana Rawat Pasien","11":"11. Pengiriman Data Tindakan/Prosedur Medis","12":"12. Pengiriman Data Cara Keluar dari Rumah Sakit","14":"14. Pengiriman Data Resume MCU"}}
@@ -160,7 +161,7 @@ for url,page in RAW["pages"].items():
     if slug not in SHORT: continue
     code=SHORT[slug]; B=Builder(code,fixwrap=slug in FIXWRAP); mand={}
     last_h=""
-    if slug in PDFJ:  # PDF-based module
+    if slug in PDFJ and slug not in WEBNOW:  # PDF-based module
         pj=PDFJ[slug]; inlamp=False; lists={}; ln=0; curlist=None
         for pg in pj["pages"]:
             for line in pg["text"].split("\n"):
