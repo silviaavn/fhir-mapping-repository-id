@@ -1,104 +1,137 @@
 # Dokumentasi Pekerjaan — Konsolidasi Playbook SATUSEHAT
 
-Snapshot data: 18–19 Sep 2026 · **pembaruan 7 Okt 2026: 2 modul baru (MCU, TTE)** · Lampiran Standar Terminologi v10.3 (30 Jun 2026)
+Snapshot data: **crawl 30 Desember 2026 (33 modul)** · Lampiran Standar Terminologi v10.3 (30 Jun 2026)
 
 ## Tujuan
 Menyatukan playbook interoperabilitas SATUSEHAT dan lampirannya (yang di situs resminya terpisah halaman dan formatnya berulang) menjadi satu dokumentasi yang:
 
 - menampilkan variabel use case beserta elemen FHIR dan nilainya (.code dan .display di baris terpisah, * = wajib, pilihan jawaban sebagai daftar system–code–display–keterangan);
 - mengecek konsistensi antar playbook (crosscheck variabel dan crosscheck per resource);
-- bisa dikembangkan ke 30+ use case dan menerima revisi kontributor yang terpisah dari data dasar SATUSEHAT.
+- **mengikuti perubahan situs SATUSEHAT tanpa kehilangan versi lama**;
+- menerima revisi kontributor yang terpisah dari data dasar SATUSEHAT.
 
 ## Keluaran
 | Keluaran | Isi |
 |---|---|
-| Halaman web (artifact) | Tampilan per use case, Konsolidasi, Struktur induk–anak, Ringkasan Resource, Revisi kontributor, Dokumentasi; pencarian dengan highlight; popover status & deskripsi |
+| Halaman web (artifact / GitHub Pages) | Per use case, Konsolidasi, Struktur induk–anak, Ringkasan Resource, **Status pantauan**, Revisi kontributor, Dokumentasi |
 | `SATUSEHAT_Semua_UseCase_Crosscheck.xlsx` | Panduan, Ringkasan Crosscheck, Konsolidasi, Ringkasan Resource, Resource - Nilai, Struktur Induk-Anak, 1 sheet per use case, Daftar Pilihan & Lampiran |
-| `satusehat_structured_all_20261007.json` · `satusehat_curated_ANC_RJ_HIV_20260918.json` · `playbook_pdf_20261007.json` | Data mentah & terstruktur hasil ekstraksi |
-| `satusehat_standar_terminologi_v10.3.json` | Hasil ekstraksi Lampiran Standar Terminologi (332 path, 2.993 kode) |
+| `satusehat_structured_all_20261230.json` | Variabel + konsep + hierarki + deskripsi + ringkasan resource |
+| `satusehat_playbook_raw_20261230.json` | Hasil crawl 33 halaman modul + 22 halaman lampiran |
+| `riwayat-variabel.json` | Riwayat tiap variabel: kapan muncul, kapan hilang, dan isinya saat terakhir terlihat |
+| `docs/versi-modul.json` | Hasil pengecekan pembaruan terakhir, dibaca oleh menu Status pantauan |
 
-## Pembaruan situs SATUSEHAT (pemeriksaan 7 Okt 2026)
-Halaman indeks Panduan Interoperabilitas terakhir disunting 5 Okt 2026. Hasil pembandingan dengan snapshot 18 Sep 2026:
+## Cara mengecek pembaruan SATUSEHAT
 
-| Perubahan | Keterangan |
-|---|---|
-| **Medical Check Up (MCU)** — modul baru | v1.0, 6 Okt 2026. Halaman web tidak memuat tabel pemetaan; isinya pada Playbook PDF (232 halaman, Google Drive) + halaman Lampiran Terminologi MCU dengan 24 lampiran. Hasil ekstraksi: 148 variabel, 2.530 baris elemen |
-| **Tanda Tangan Elektronik (TTE)** — modul baru | v1.0, 23 Jul 2026, berstatus *"sedang dalam tahap pengembangan (hanya tersedia di Environment Sandbox)"*. Pemetaan lengkap di halaman web. Hasil ekstraksi: 38 variabel, 309 baris elemen, resource Composition/Consent/Provenance/Task/Location/Device/DocumentReference/DiagnosticReport/ServiceRequest/Observation |
-| Data Kelahiran | Disunting 29 Sep 2026, tetapi riwayat perubahan tetap v1.0 (26 Jun 2026) dan jumlah variabel tetap 98. Satu-satunya beda: tabel Observation "Golongan Darah" kini memisahkan pilihan jawaban (A/B/O/AB) ke baris tersendiri — perubahan format, bukan variabel baru |
-| 28 modul lain | Tidak ada perubahan setelah 18 Sep 2026 (tanggal sunting terakhir ≤ 10 Sep 2026) |
-| Modul Pelayanan | Tetap 4 (Rawat Jalan, IGD, Rawat Inap, Kefarmasian) |
-| Standar Terminologi | Tetap 9 Jul 2026 (v10.3, sudah dipakai) |
+```bash
+python src/cek_update.py          # bandingkan situs dengan dataset, tulis docs/versi-modul.json
+python src/crawl/fetch_pages.py   # ambil ulang semua halaman -> data/crawl_baru.json
+```
+
+`cek_update.py` membandingkan tiga hal per modul: tanggal **Terakhir disunting**, **versi teratas** di tabel Riwayat Perubahan, dan **jumlah blok halaman**. Yang ketiga penting karena halaman bisa berubah tanpa entri riwayat baru — persis yang terjadi pada modul Imunisasi (disunting 25 Nov 2026, riwayat teratas tetap v2.7 dari 2024).
+
+Hasilnya tampil di menu **Status pantauan** di halaman: modul mana yang sudah sama dengan data di sini, mana yang berbeda, dan apa isi perubahan versi terbarunya. Halaman tidak bisa menghubungi situs SATUSEHAT sendiri (diblokir lintas-domain), jadi isinya adalah hasil pengecekan terakhir yang dijalankan pengelola.
+
+Agar skrip bisa mengunduh, domain `satusehat.kemkes.go.id` perlu diizinkan di claude.ai → Settings → Capabilities.
+
+## Penandaan versi: tidak ada yang hilang
+
+Setiap variabel dicatat di `riwayat-variabel.json` beserta kapan ia pertama terlihat, kapan terakhir terlihat, dan **isinya saat terakhir terlihat**.
+
+- Variabel yang dihapus SATUSEHAT **tidak ikut terhapus di sini**. Isinya dikembalikan ke dalam dataset, diberi id berakhiran `-A`, ditandai <kbd>arsip · hilang sejak …</kbd>, dan daftar pilihan yang dirujuknya ikut dipertahankan.
+- Variabel yang baru muncul ditandai <kbd>baru · tanggal</kbd>.
+- Keduanya ikut terbawa pencarian (cari `arsip` atau `baru`).
+
+## Pembaruan situs SATUSEHAT (crawl 30 Des 2026)
+
+Dibandingkan snapshot 7 Okt 2026, **14 modul berubah dan 1 modul baru muncul**:
+
+| Modul | Dulu | Sekarang | Inti perubahan |
+|---|---|---|---|
+| **Unit Pengelola Darah (UPD)** | — | **v1.1** (1 Des 2026) | modul baru, 28 variabel; BiologicallyDerivedProduct, Volume Darah |
+| Resume Medis Rawat Jalan | v6.3 | **v7.0** | Laporan Tindakan/Prosedur Medis (Composition), bab Alat Kesehatan (Alkes), `Encounter.extension`, Status Pengunjung / Kunjungan Spesialisasi / Episode Pelayanan, obat kronis, Surat Perintah Rawat Inap |
+| Rawat Inap | v5.2 | **v6.0** | sama seperti Rawat Jalan |
+| IGD | v5.2 | **v6.1** | opsi Dead on Arrival, Luka-luka, False emergency; ambang Humpty Dumpty (≥12) dan Edmonson (≥90) |
+| Kefarmasian | v1.3 | **v1.4** | bab pengiriman kebutuhan stok obat di luar kunjungan |
+| ANC | v2.5 | **v2.6** | Pemberian Buku KIA, Ibu Hamil Berisiko Mempunyai Bayi Prematur |
+| INC | v2.7 | **v2.8** | Aborsi atas Indikasi Kedaruratan Medis & Akibat Perkosaan |
+| Neonatus | v2.7 | **v2.8** | Perawatan Metode Kanguru, Balita Menggunakan Buku KIA |
+| MTBS | v1.0 (PDF) | **v1.1** (web) | Balita Menggunakan Buku KIA; halaman web kini lengkap, jadi sumbernya pindah dari PDF ke web |
+| Data Kelahiran | v1.0 | **v1.1** | **menghapus variabel Data Ibu** |
+| TTE | v1.0 | **v1.1** | `Task.extension.documentName` |
+| Imunisasi | — | — | halaman disunting 25 Nov 2026 tanpa entri riwayat baru |
+| Registrasi Jantung | v1.0 lama | **Simplifikasi Registrasi Jantung v1.0** | halaman menyusut; 12 variabel lama hilang |
+| Registrasi Stroke | v1.0 lama | **Simplifikasi Registrasi Stroke v1.0** | halaman menyusut; 23 variabel lama hilang |
+
+Total: **111 variabel baru**, **54 variabel hilang** (semuanya tersimpan sebagai arsip).
+
+**Rawat Jalan, ANC, dan HIV belum ikut diperbarui.** Ketiganya adalah modul yang dikurasi manual (bukan ekstraksi otomatis), dan pasangan konsep manual di `model.py` terikat pada nama variabel hasil kurasi itu. Menggantinya dengan ekstraksi otomatis akan merusak crosscheck yang sudah ada, jadi ketiganya ditandai **tertinggal** di menu Status pantauan sampai dikurasi ulang.
 
 ## Angka utama
 | Ukuran | Jumlah |
 |---|---|
-| Playbook / use case | **32** (3 dikurasi manual: ANC, Rawat Jalan, HIV · 29 ekstraksi otomatis) |
-| Sumber PDF (dibaca dari Google Drive) | 7 (HIV, MTBS, Klaim, Mata, UBM, Rabies, **MCU**) |
-| Halaman lampiran terminologi per modul | 18 |
-| Variabel | **2.209** (198 dikurasi manual · 2.011 otomatis) |
-| Konsep setelah deduplikasi | 1.574 |
-| Konsep yang muncul di ≥2 use case | 335 (135 di >2 use case) |
-| Tahap yang hanya merujuk ke modul lain (judul + tautan) | 56 (12 ANC/HIV, 44 modul otomatis) |
-| Elemen pelengkap dari playbook lain (grup “Saling melengkapi”) | 206 baris di 125 variabel |
-| Variabel yang punya induk (item kuesioner, komponen, bagian dokumen, kelompok) | 1.624 dari 2.209 · 280 induk (204 kelompok playbook, 76 induk sungguhan) |
-| Konsep induk lintas playbook (mis. APGAR, Tekanan Darah, Anamnesis) | 31 |
-| Status: Unik / Identik | 1.228 / 127 |
-| Status: Saling melengkapi | 99 |
-| Status perlu dicek: Kode sama, isi beda | 77 |
+| Playbook / use case | **33** (3 dikurasi manual: ANC, Rawat Jalan, HIV · 30 ekstraksi otomatis) |
+| Sumber PDF (dibaca dari Google Drive) | 6 (HIV, Klaim, Mata, UBM, Rabies, MCU) |
+| Halaman lampiran terminologi per modul | 22 |
+| Variabel | **2.316** (198 kurasi manual · 2.118 otomatis), termasuk **54 arsip** |
+| Variabel baru pada crawl ini | 111 |
+| Konsep setelah deduplikasi | 1.644 |
+| Konsep yang muncul di ≥2 use case | 361 (137 di >2 use case) |
+| Tahap yang hanya merujuk ke modul lain (judul + tautan) | 72 |
+| Elemen pelengkap dari playbook lain | 220 baris di 133 variabel |
+| Variabel yang punya induk | 1.694 dari 2.316 · 284 induk (210 kelompok playbook, 74 induk sungguhan) |
+| Konsep induk lintas playbook | 31 |
+| Status: Unik / Identik | 1.272 / 143 |
+| Status: Saling melengkapi | 112 |
+| Status perlu dicek: Kode sama, isi beda | 74 |
 | Status perlu dicek: Maksud sama, kode/struktur beda | 43 |
-| Elemen dengan nilai berbeda antar use case (dalam konsep bersama) | 139 |
-| Elemen yang hanya dipakai sebagian use case | 955 |
-| Daftar pilihan jawaban & lampiran | 747 (503 daftar P-xxx dibentuk dari pilihan jawaban) |
+| Elemen dengan nilai berbeda antar use case | 145 |
+| Elemen yang hanya dipakai sebagian use case | 991 |
+| Daftar pilihan jawaban & lampiran | 759 (513 daftar P-xxx dari pilihan jawaban) |
 | Resource FHIR yang dirangkum | 40 |
-| Variabel tanpa elemen inti resource-nya | 265 |
-| Elemen di luar daftar elemen baku FHIR (kemungkinan salah ketik/extension) | 32 |
-| Kode Lampiran Standar Terminologi yang belum muncul di playbook mana pun | 2.366 dari 2.993 · 109 path yang hanya ada di lampiran |
-| Deskripsi variabel dari playbook / dibuat Claude | 541 / 1.872 |
+| Variabel tanpa elemen inti resource-nya | 291 |
+| Elemen di luar daftar elemen baku FHIR | 33 |
+| Path lampiran terminologi yang belum dipakai playbook | 106 |
+| Deskripsi variabel dari playbook / dibuat Claude | 550 / 1.976 |
 
 ## Yang sudah dikerjakan
-1. **Kurasi manual ANC, Rawat Jalan, HIV.** Elemen wajib per resource dilengkapi. Tahap yang di playbook hanya merujuk ke modul lain **tidak lagi disalin**: ditampilkan sebagai judul tahap + kutipan + tautan ke playbook yang dirujuk (baris “Mengikuti modul lain”). Karena itu status “Identik (disalin)” tidak ada lagi.
-2. **Crawl 32 modul + 18 lampiran + 7 PDF.** Hasilnya diparse otomatis: tabel baris, tabel kolom (termasuk header kolom di tengah tabel — perbaikan 19 Sep yang memulihkan ±94 baris pilihan, mis. Edukasi RANAP/GIGI/PKPR), dan lampiran bernomor.
-3. **Crosscheck konsep.** Pengelompokan memakai kode utama, nama variabel, dan pasangan manual. Nama yang sama tidak digabung bila kodenya berbeda atau resource-nya berbeda.
-   - Semua variabel Procedure "Edukasi…" disatukan menjadi satu konsep, sehingga pilihannya tampil sebagai satu daftar gabungan.
-4. **Penjelasan status per elemen, lintas semua anggota.** Contoh Procedure.code.coding pada Edukasi:
-   - ANC: ED000008–12 + 61310001
-   - RJ & RANAP: KPTL 10913 + 7 SNOMED
-   - GIGI: SNOMED + ED000001–2 (dengan system SNOMED)
-   - GIZI: ECL
-   - PKPR: kode gaya hidup
-   - MATA: 385906007
-5. **Konsolidasi tanpa pengulangan elemen.** Setiap elemen muncul sekali, dengan semua nilai/pilihan dan use case pemakainya. Tampilan pertama yang terbuka adalah Konsolidasi.
-6. **Ringkasan Resource** (terinspirasi dari FHIR SatuSehat Mapping Explorer). Per resource ditampilkan tingkat pemakaian elemen (Inti/Umum/Kadang/Jarang), elemen pilihan `[x]` yang dihitung sekali, matriks kelengkapan per use case, nilai/kode per path dan pemakainya, elemen baku yang belum pernah dipakai, elemen di luar standar, variabel tanpa elemen inti, serta kode dan path tambahan dari Lampiran Standar Terminologi.
-7. **Deskripsi variabel (popover ⓘ).** Kalimat playbook yang menyebut variabel tersebut, atau deskripsi yang disusun Claude (diberi label "belum diverifikasi"), plus konteks tahap dari playbook.
-8. **Pencarian** mencakup isi daftar pilihan dan deskripsi. Kata yang cocok di-highlight. Di Konsolidasi, hasil ≤25 konsep otomatis terbuka.
-9. **Hierarki induk–anak.** Variabel yang sebenarnya satu kesatuan kini bertingkat: item kuesioner dari awalan `linkId` (160), komponen satu pengukuran (6), bagian dokumen dari `Composition.section` (80), dan kelompok bawaan playbook sebagai induk sintetis (1.582). Di tampilan use case induk bisa dilipat; menu **Struktur induk–anak** membandingkan induk yang sama antar playbook dalam bentuk matriks sub-variabel × use case.
-10. **Elemen pelengkap.** Pada konsep berstatus “Saling melengkapi”, elemen yang hanya ada di playbook lain ikut ditampilkan di halaman playbook yang kekurangan, ditandai “pelengkap” beserta sumbernya.
-11. **Revisi kontributor** (resolve, usulan nilai, tambah pilihan, tambah elemen, catatan). Revisi mencatat nama dan institusi pengusul serta statusnya (terbuka/diterima/ditolak), dan dipisahkan dari data dasar SATUSEHAT.
-12. **Penanganan pemotongan halaman PDF (modul MCU).** Pada playbook yang hanya tersedia sebagai PDF, nilai yang terpotong antar halaman sebelumnya terbaca sebagai variabel baru (mis. `bservation-category`, `oncept.coding.code`). Aturan baru menyambungkan potongan itu ke nilai sebelumnya: MCU turun dari 348 variabel semu menjadi 148 variabel dengan jumlah elemen yang hampir sama (2.530 dari 2.543). Aturan ini baru diterapkan pada MCU agar modul lain tidak berubah.
+1. **Kurasi manual ANC, Rawat Jalan, HIV.** Elemen wajib per resource dilengkapi. Tahap yang di playbook hanya merujuk ke modul lain tidak disalin, melainkan ditampilkan sebagai judul tahap + kutipan + tautan ("Mengikuti modul lain").
+2. **Crawl 33 modul + 22 lampiran + 6 PDF**, dengan pengunduh sendiri (`src/crawl/fetch_pages.py`) yang menghasilkan blok identik dengan crawl lama — diuji pada semua halaman yang tidak berubah.
+3. **Crosscheck konsep** memakai kode utama, nama variabel, dan pasangan manual.
+4. **Penjelasan status per elemen**, lintas semua anggota konsep.
+5. **Konsolidasi tanpa pengulangan elemen**; tampilan pertama yang terbuka.
+6. **Ringkasan Resource**: tingkat pemakaian elemen, elemen `[x]` dihitung sekali, matriks kelengkapan per use case, nilai per path, elemen baku yang belum dipakai, elemen di luar standar, dan kode tambahan dari Lampiran Standar Terminologi.
+7. **Deskripsi variabel (popover ⓘ)** dari kalimat playbook, atau susunan Claude yang diberi label "belum diverifikasi".
+8. **Pencarian** mencakup daftar pilihan, deskripsi, dan tanda versi; kata yang cocok di-highlight.
+9. **Hierarki induk–anak**: item kuesioner dari awalan `linkId`, komponen pengukuran, bagian dokumen `Composition.section`, dan kelompok bawaan playbook.
+10. **Elemen pelengkap** dari playbook lain ikut ditampilkan pada konsep "Saling melengkapi".
+11. **Revisi kontributor** lewat CSV, terpisah dari data dasar.
+12. **Penanganan pemotongan halaman PDF** untuk modul MCU.
+13. **Pantauan pembaruan + penandaan versi** (baru pada rilis ini): `cek_update.py`, menu Status pantauan, dan arsip variabel yang hilang.
 
 ## Yang masih perlu dikerjakan
 | Prioritas | Pekerjaan | Skala |
 |---|---|---|
-| Tinggi | Review manual 29 modul hasil ekstraksi otomatis (terutama tabel PDF yang terpotong halaman) | 2.011 variabel |
-| Tinggi | Review khusus MCU: hasil ekstraksi 232 halaman PDF, judul kelompok (`kel`) masih ada yang tertukar/terpotong | 148 variabel |
-| Tinggi | Tinjau konsep berstatus konflik | 77 "Kode sama, isi beda" + 43 "Maksud sama, kode/struktur beda" |
-| Sedang | Lengkapi daftar elemen wajib untuk modul yang daftar wajibnya berupa gambar/tidak terbaca | 13 modul: KELAHIRAN, INC, GIGI, IMUNCOVID, MPDN, MTBS, PKPR, KLAIM, MATA, TUMBANG, UBM, RABIES, MCU |
-| Sedang | Cari lampiran untuk modul tanpa halaman lampiran terpisah | 9 modul: IGD, FARMASI, PNC, JANTUNG, MATA, URONEFRO, SHK, TUMBANG, TTE |
-| Sedang | Cek variabel tanpa elemen inti resource dan elemen di luar standar (kemungkinan salah ketik di playbook atau salah baca parser, mis. "coed", "conclusiondivisualisasikan", "deceasedbooelan") | 265 variabel · 32 elemen |
-| Sedang | Periksa hierarki hasil tebakan otomatis — terutama kelompok sintetis dari judul tabel playbook dan item kuesioner tanpa `linkId` | 280 induk |
-| Sedang | Validasi penggabungan nama generik ("Nama", "Status Hubungan", dsb.) dan tambahkan pasangan manual SAME/RELATED untuk modul selain ANC/RJ/HIV | 335 konsep lintas use case |
-| Sedang | Verifikasi deskripsi yang dibuat Claude, atau ganti dengan definisi resmi | 1.872 variabel |
-| Sedang | Pantau TTE: modul masih tahap pengembangan (Sandbox), kemungkinan berubah sebelum rilis produksi | 38 variabel |
-| Rendah | Rapikan hasil ekstraksi Lampiran Standar Terminologi untuk resource keuangan (Claim, Coverage*, ChargeItem): kolom system tercampur teks header; beberapa heading path yang terpotong baris belum terdeteksi | ±40 path |
-| Rendah | Otomatisasi pengecekan pembaruan situs SATUSEHAT (diff snapshot) — saat ini masih manual, lewat tanggal "Terakhir disunting" tiap halaman | 32 halaman |
+| Tinggi | **Kurasi ulang Rawat Jalan ke v7.0** (Alkes, Laporan Tindakan, Status Pengunjung, dll.) dan ANC ke v2.6 | 2 modul |
+| Tinggi | Review manual 30 modul hasil ekstraksi otomatis | 2.118 variabel |
+| Tinggi | Tinjau konsep berstatus konflik | 74 "Kode sama, isi beda" + 43 "Maksud sama, kode/struktur beda" |
+| Sedang | Periksa 54 variabel arsip: betul-betul dihapus SATUSEHAT, atau hanya berganti nama | 54 variabel |
+| Sedang | Lengkapi daftar elemen wajib untuk modul yang daftar wajibnya berupa gambar | 13 modul |
+| Sedang | Cari lampiran untuk modul tanpa halaman lampiran terpisah | 8 modul: IGD, FARMASI, JANTUNG, MATA, URONEFRO, SHK, TUMBANG, TTE |
+| Sedang | Cek variabel tanpa elemen inti dan elemen di luar standar | 291 variabel · 33 elemen |
+| Sedang | Periksa hierarki hasil tebakan otomatis | 284 induk |
+| Sedang | Validasi penggabungan nama generik dan tambahkan pasangan manual SAME/RELATED | 361 konsep lintas use case |
+| Sedang | Verifikasi deskripsi yang dibuat Claude | 1.976 variabel |
+| Sedang | Pantau TTE dan UPD: keduanya modul muda dan masih sering berubah | 67 variabel |
+| Rendah | Rapikan ekstraksi Lampiran Standar Terminologi untuk resource keuangan | ±40 path |
+| Rendah | Jadwalkan `cek_update.py` otomatis (sekarang masih dijalankan manual) | — |
 
 ## Alur revisi kontributor
 
-Usulan dikirim sebagai berkas CSV (tombol **Unduh usulan (.csv)** di halaman), lalu diunggah pengelola ke `docs/revisi/` di GitHub. Halaman membaca semua CSV di folder itu saat dibuka. Baris yang mengisi kolom `aksi` (`ganti-nilai`, `pindah-konsep`, `tandai-status`, `tambah-pilihan`, `tambah-elemen`, `jadikan-anak`, `lepas-anak`) diterapkan ke isi halaman begitu kolom `status` berisi `diterima`, dan status konsep dihitung ulang. Ringkasan Resource, Excel, dan JSON tetap versi bangunan terakhir.
+Usulan dikirim sebagai CSV (tombol **Unduh usulan (.csv)**), lalu diunggah pengelola ke `docs/revisi/`. Halaman membaca semua CSV di folder itu saat dibuka. Baris yang mengisi kolom `aksi` (`ganti-nilai`, `pindah-konsep`, `tandai-status`, `tambah-pilihan`, `tambah-elemen`, `jadikan-anak`, `lepas-anak`) diterapkan begitu kolom `status` berisi `diterima`. Ringkasan Resource, Excel, dan JSON tetap versi bangunan terakhir.
 
 ## Catatan metode
-- Elemen generik (subject, encounter, performer, author, source, effectiveDateTime) ditampilkan, tetapi tidak dipakai untuk pencocokan.
-- Coding tambahan anc-custom-codes (WHO/Kemkes) tidak dihitung sebagai konflik.
-- Baris "(wajib — nilai tidak dirinci)" berarti elemen tercantum di daftar wajib pemetaan nilai, tetapi nilainya tidak dirinci di tabel variabel.
-- Angka "kode lampiran yang belum dipakai" dihitung dengan membandingkan kode pada Lampiran Standar Terminologi terhadap seluruh nilai yang muncul di playbook; angka pada snapshot sebelumnya memakai cara hitung yang sedikit berbeda, jadi tidak bisa dibandingkan langsung.
-- Perubahan di Excel tidak tersinkron otomatis. Kirim file yang sudah diedit, dan perubahannya akan diimpor sebagai revisi kontributor.
+- Elemen generik (subject, encounter, performer, author, source, effectiveDateTime) ditampilkan tetapi tidak dipakai untuk pencocokan.
+- Coding tambahan anc-custom-codes tidak dihitung sebagai konflik.
+- Baris "(wajib — nilai tidak dirinci)" berarti elemen ada di daftar wajib, tetapi nilainya tidak dirinci di tabel variabel.
+- Variabel arsip memakai id berakhiran `-A` supaya tidak bentrok dengan variabel baru di use case yang sama.
+- Perubahan di Excel tidak tersinkron otomatis.
