@@ -7,7 +7,7 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import model as M, model2 as M2, hier as HI
 
 STAMP=datetime.date.today().isoformat()
-SNAP='SATUSEHAT snapshot 18 Sep 2026; MCU & TTE 7 Okt 2026'
+SNAP='SATUSEHAT snapshot 30 Des 2026 (33 modul)'
 
 def el(v): return [list(e) for e in v["elc"]]
 VARS=[]
@@ -18,6 +18,7 @@ for v in M.ALL:
         pelengkap=[dict(key=x["key"],coded=x["coded"],star=x["star"],body=x["body"],lists=x["lists"],src=x["src"]) for x in v.get("sup",[])],
         catatan=v["cat"],frekuensi=v["frek"],otomatis=bool(v.get("auto")),konsep=v.get("gid"),
         induk=v.get("ind"),peran=v.get("per"),anak=v.get("anak",[]),kelompok_sintetis=bool(v.get("syn")),
+        baru_sejak=v.get("baru_sejak"),hilang_sejak=v.get("hilang_sejak"),id_lama=v.get("id_lama"),
         deskripsi=(dict(src=d["src"],t=d["t"],ctx=d["ctx"]) if d else {})))
 
 KON=[dict(id=g["id"],label=g["label"],status=g["status"],catatan=g["note"],

@@ -57,7 +57,7 @@ AUTO=json.load(open(_D('satusehat_playbook_auto_extract.json')))
 AUTOLISTS={}
 for code,md in AUTO.items():
     TITLES.append((code,md["title"]))
-    SRC[code]=("Ekstraksi otomatis dari "+md["src"]+" ("+{"MCU":"7 Okt 2026","TTE":"7 Okt 2026"}.get(code,"18 Sep 2026")+") — belum dicek manual")
+    SRC[code]=("Ekstraksi otomatis dari "+md["src"]+" (crawl 30 Des 2026) — belum dicek manual")
     mand={}
     for p in [x for ps in md["mand"].values() for x in ps]:
         mand.setdefault(p.split(".")[0],set()).add(re.sub(r"\[(i|\d)\]","",p))
@@ -82,7 +82,7 @@ for code,md in AUTO.items():
         v2["cat"]=("Ekstraksi otomatis — belum dicek manual. "+(v.get("cat") or "")).strip()
         ALL.append(v2)
 # ---------- tahap modul otomatis yang hanya merujuk ke modul lain ----------
-_RAW=json.load(open(_D('satusehat_playbook_raw_20261007.json')))
+_RAW=json.load(open(_D('satusehat_playbook_raw_20261230.json')))
 _PDFJ=json.load(open(_D('satusehat_playbook_pdf_20261007.json')))["modules"]
 _TGT=[(re.compile(r"(Resume Medis)?\s*Rawat Jalan",re.I),"RJ","Resume Medis Rawat Jalan",RJURL),
       (re.compile(r"\bIGD\b|Gawat Darurat",re.I),"IGD","Pelayanan Instalasi Gawat Darurat (IGD)",""),
@@ -131,6 +131,13 @@ cnt={t:0 for t,_ in TITLES}
 for v in ALL:
     cnt[v["title"]]+=1; v["id"]=f'{v["title"]}-{cnt[v["title"]]:03d}'
     v["el"]=[tuple(e) for e in v["el"]]
+
+# ---------- penandaan versi: apa yang baru, apa yang hilang dari playbook ----------
+import versi as _VS
+TANGGAL_SNAPSHOT="2026-12-30"
+ALL,VERSI_RINGKAS=_VS.terapkan(ALL,TANGGAL_SNAPSHOT)
+for _v in ALL:                      # variabel arsip ikut dinomori use case-nya
+    if _v.get("hilang_sejak") and "id" not in _v: _v["id"]="ARSIP"
 
 # ---------- normalisation ----------
 GENERIC_PATH=re.compile(r"\.(subject|patient|encounter|context|performer(\[i\])?(\.actor)?|effectiveDateTime|recorder|author(\[i\])?|source|authored)$")
@@ -355,7 +362,7 @@ for g in G:
     g["rows"]=list(rows.values())
 
 import json as _j
-HL_=_j.load(open("/home/claude/hiv/lists.json"))
+HL_=_j.load(open(_D("hiv_lists.json")))
 LISTS={"icd":dict(title="Kode ICD-10 komplikasi/penyulit kehamilan (Lampiran 2 ANC)",cols=["code","display","Deskripsi","Trimester"],rows=[list(r) for r in data3.ICD]),
  "kfa":dict(title="Struktur kamus KFA (Lampiran RME Rawat Jalan + playbook)",cols=["Tag","Deskripsi","Format kode","Tata cara penamaan","Contoh"],rows=[
    ["BZA","Bahan Zat Aktif","91xxxxxx","Nama molekul kimia","Paracetamol"],["POV","Produk Obat Virtual","92xxxxxx","Zat aktif + kekuatan + satuan + bentuk sediaan","Paracetamol 500 mg Tablet"],
@@ -370,6 +377,7 @@ LISTS={"icd":dict(title="Kode ICD-10 komplikasi/penyulit kehamilan (Lampiran 2 A
    ["Obat suntik (NC)","93xxx / 92xxx","91xxx; 100 [U] / 1 mL","93xxx","91xxx; cartridge / mL","Valid (bila bersisa perlu catatan dokter)"]])}
 for k,v in HL_.items(): LISTS[k]=v
 for k,v in AUTOLISTS.items(): LISTS[k]=v
+for k,v in _VS.DAFTAR_ARSIP.items(): LISTS.setdefault(k,v)   # daftar milik variabel arsip
 LISTS["icd"]["title"]="Kode ICD-10 komplikasi/penyulit kehamilan (Lampiran 2 ANC)"
 
 # ---------- collapse answer options into lists ("sistem lampiran") ----------

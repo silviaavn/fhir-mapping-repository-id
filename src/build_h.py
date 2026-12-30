@@ -1,8 +1,10 @@
+import os
 import model as M, model2 as M2, hier as HI, json
 V=[dict(id=v["id"],t=v["title"],tahap=v["tahap"],kel=v["kel"],var=v["var"],res=v["res"],el=[list(e) for e in v["elc"]],cat=v["cat"],frek=v["frek"],g=v["gid"],a=1 if v.get("auto") else 0,
         also=[[p,c,o] for (p,c),o in v["also"].items()],
         sup=[[x["key"],1 if x["coded"] else 0,1 if x["star"] else 0,x["body"],x["lists"],x["src"]] for x in v.get("sup",[])],
-        ind=v.get("ind"),per=v.get("per"),anak=v.get("anak",[]),syn=1 if v.get("syn") else 0) for v in M.ALL]
+        ind=v.get("ind"),per=v.get("per"),anak=v.get("anak",[]),syn=1 if v.get("syn") else 0,
+        hilang=v.get("hilang_sejak") or "",baru=v.get("baru_sejak") or "") for v in M.ALL]
 def pk(E):
     if E["coded"]: body=[[o["s"],o["c"],o["d"],o["k"],o["ids"]] for o in E["opts"].values()]
     else: body=[[x["v"],x["k"],x["ids"]] for x in E["vals"].values()]
@@ -11,12 +13,12 @@ G=[dict(id=g["id"],label=g["label"],status=g["status"],note=g["note"],m=[x["id"]
         els=[pk(E) for E in g["els"]],ex=[[x["el"],x["kind"],x["parts"]] for x in g["expl"]]) for g in M.G]
 DS={k:[1 if d["src"]=="playbook" else 0,d["t"],d["ctx"]] for k,d in M2.DESC.items()}
 import markdown
-DOC=markdown.markdown(open('/home/claude/doc/DOKUMENTASI.md').read(),extensions=['tables'])
+DOC=markdown.markdown(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'docs','DOKUMENTASI.md')).read(),extensions=['tables'])
 REF=[dict(t=r["title"],tahap=r["tahap"],isi=r.get("isi",""),note=r["note"],kutipan=r.get("kutipan",""),
      tg=[[x["code"],x["judul"],x["url"]] for x in r["targets"]]) for r in M.REFS]
 HH=[dict(id=h["id"],label=h["label"],m=h["m"],titles=h["titles"],nchild=h["nchild"],
      rows=[dict(label=r["label"],gid=r["gid"],by=r["by"]) for r in h["rows"]]) for h in HI.H]
-D=json.dumps(dict(DOC=DOC,REF=REF,H=HH,HSTAT=HI.STAT,V=V,G=G,L=M.LISTS,T=[list(t) for t in M.TITLES],S=M.SRC,C=M.CODEVARS,RS=M2.RSOUT,DS=DS,SNAP='SATUSEHAT snapshot 18 Sep 2026; MCU & TTE 7 Okt 2026',
+D=json.dumps(dict(DOC=DOC,REF=REF,H=HH,HSTAT=HI.STAT,V=V,G=G,L=M.LISTS,T=[list(t) for t in M.TITLES],S=M.SRC,C=M.CODEVARS,RS=M2.RSOUT,DS=DS,SNAP='SATUSEHAT snapshot 30 Des 2026 (33 modul)',
    STD='Dokumen Lampiran Standar Terminologi SATUSEHAT v10.3 (30 Jun 2026)',
    GH='https://github.com/silviaavn/fhir-mapping-repository-id'),ensure_ascii=False,separators=(",",":"))
 html=r'''<title>Crosscheck Playbook SATUSEHAT</title>
@@ -209,7 +211,7 @@ const esc=s=>(s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;
 const VB={};D.V.forEach(v=>VB[v.id]=v); const GB={};D.G.forEach(g=>GB[g.id]=g);
 const TN={};D.T.forEach(([k,n])=>TN[k]=n);
 const ltxt=k=>{const L=D.L[k];return L?(L.title+" "+L.rows.map(r=>r.join(" ")).join(" ")):""};
-D.V.forEach(v=>{v._s=(JSON.stringify([v.id,v.t,v.tahap,v.kel,v.var,v.res,v.el,v.cat,v.frek,(D.DS[v.id]||[])[1]])+" "+v.el.filter(e=>e[3]).map(e=>ltxt(e[3])).join(" ")).toLowerCase()});
+D.V.forEach(v=>{v._vs=(v.hilang?" arsip hilang "+v.hilang:"")+(v.baru?" baru "+v.baru:"");v._s=(JSON.stringify([v.id,v.t,v.tahap,v.kel,v.var,v.res,v.el,v.cat,v.frek,(D.DS[v.id]||[])[1]])+" "+v.el.filter(e=>e[3]).map(e=>ltxt(e[3])).join(" ")+(v._vs||"")).toLowerCase()});
 D.G.forEach(g=>{g._s=(g.id+" "+g.label+" "+g.status+" "+g.note+" "+JSON.stringify(g.ex)+" "+g.m.map(i=>VB[i]._s).join(" ")).toLowerCase()});
 const RSS={};Object.keys(D.RS).forEach(r=>RSS[r]=(r+" "+JSON.stringify(D.RS[r])).toLowerCase());
 let REV=[],CSVREV=[];const RB={};function revFor(id){return RB[id]||[]}
@@ -346,7 +348,7 @@ function applyRevisions(){restore();APPLIED=[];
  rows.forEach(r=>{const msg=applyRow(r,touched);if(msg){r.applied=true;APPLIED.push({r:r,msg:msg})}else r.applied=false;});
  touched.forEach(gid=>{const g=GB[gid];if(g)recalcGroup(g)});
  touched.forEach(gid=>{const g=GB[gid];if(g&&g.forced)g.status=g.forced});
- D.V.forEach(v=>{v._s=(JSON.stringify([v.id,v.t,v.tahap,v.kel,v.var,v.res,v.el,v.cat,v.frek,(D.DS[v.id]||[])[1]])).toLowerCase()});
+ D.V.forEach(v=>{v._s=(JSON.stringify([v.id,v.t,v.tahap,v.kel,v.var,v.res,v.el,v.cat,v.frek,(D.DS[v.id]||[])[1]])+(v._vs||"")).toLowerCase()});
  D.G.forEach(g=>{g._s=(g.id+" "+g.label+" "+g.status+" "+g.note+" "+JSON.stringify(g.ex)+" "+g.m.map(i=>VB[i]._s).join(" ")).toLowerCase()});}
 async function loadCSVRev(){
  let names=[];const api=(D.GH||"").replace("https://github.com/","https://api.github.com/repos/");
@@ -365,7 +367,7 @@ const EXPL0={"Saling melengkapi":"Perbedaannya hanya berupa elemen atau pilihan 
 const EXPL=Object.assign({},EXPL0,{"Identik":"Semua elemen & nilai sama di lebih dari satu playbook."});
 document.getElementById("src").innerHTML=D.T.map(([k,n])=>`<li><b>${esc(n)}</b> — ${esc(D.S[k]||"")}</li>`).join("");
 const tsel=document.getElementById("tsel"),vsel=document.getElementById("vsel"),ssel=document.getElementById("ssel"),q=document.getElementById("q");
-tsel.innerHTML=D.T.map(([k,n])=>`<option value="${k}">${esc(k)} — ${esc(n)} (${D.V.filter(v=>v.t===k).length})</option>`).join("")+`<option value="K">Konsolidasi — semua use case (${D.G.length} konsep)</option><option value="H">Struktur induk–anak (${(D.H||[]).length} konsep lintas playbook)</option><option value="R">Ringkasan Resource (${Object.keys(D.RS).length} resource)</option><option value="DOC">Dokumentasi & progres pekerjaan</option><option value="REV">Revisi kontributor</option>`;
+tsel.innerHTML=D.T.map(([k,n])=>`<option value="${k}">${esc(k)} — ${esc(n)} (${D.V.filter(v=>v.t===k).length})</option>`).join("")+`<option value="K">Konsolidasi — semua use case (${D.G.length} konsep)</option><option value="H">Struktur induk–anak (${(D.H||[]).length} konsep lintas playbook)</option><option value="R">Ringkasan Resource (${Object.keys(D.RS).length} resource)</option><option value="PANTAU">Status pantauan pembaruan SATUSEHAT</option><option value="DOC">Dokumentasi & progres pekerjaan</option><option value="REV">Revisi kontributor</option>`;
 ssel.innerHTML='<option value="">Semua status</option>'+[...new Set(D.G.map(g=>g.status))].map(s=>`<option>${esc(s)}</option>`).join("")+'<option value="__rev">Ada revisi kontributor</option><option value="__open">Revisi masih terbuka</option>';
 document.getElementById("snap").textContent=D.SNAP;
 let view="K", focus=null, rsel=null; const open=new Set();
@@ -459,7 +461,7 @@ function renderTitle(){
   mu+="</div>";
   const rows=elRows(v),sup=supRows(v);const all=rows.concat(sup);
   const anc=ancOf(v).join(" ");
-  all.forEach((c,j)=>{h+=`<tr class="${j>=rows.length?"sub sup":(j?"sub":"first")}" data-anc="${anc}">`+(j?"":`<td class="var" rowspan="${all.length}" id="${v.id}" data-l="Variabel" style="padding-left:${10+dep*16}px!important"><span class="id">${v.id}</span>${dep?'<span class="dim"> └</span>':""}${v.per&&v.ind?`<span class="tag ${v.per}">${esc(PER[v.per]||v.per)}</span>`:""}${(v.anak||[]).length?`<button type="button" class="tgb" data-tg="${v.id}" title="Sembunyikan/tampilkan ${v.anak.length} sub-variabel">${v.anak.length} sub ▾</button>`:""}<span class="kel">${esc(v.kel)}</span><span class="nm">${esc(v.var)} ${descBtn(v.id)}</span><span class="pill">${esc(v.res)}</span>${v.a?'<span class="pill" style="background:var(--warn-bg);color:var(--warn)" title="Diekstraksi otomatis dari halaman/PDF SATUSEHAT, belum dicek manual">otomatis</span>':""}${v.rev?'<span class="tag rev" title="Ada revisi kontributor yang sudah diterapkan pada variabel ini">direvisi</span>':""}${badge(g)}${revBtn(v.id)}${v.frek?`<span class="freq">${esc(v.frek)}</span>`:""}${mu}${v.cat?`<span class="note">${esc(v.cat)}</span>`:""}${v.sup&&v.sup.length?`<span class="note">${v.sup.length} elemen pelengkap dari playbook lain ditampilkan di bawah baris variabel ini.</span>`:""}</td>`)+c+"</tr>"});
+  all.forEach((c,j)=>{h+=`<tr class="${j>=rows.length?"sub sup":(j?"sub":"first")}" data-anc="${anc}">`+(j?"":`<td class="var" rowspan="${all.length}" id="${v.id}" data-l="Variabel" style="padding-left:${10+dep*16}px!important"><span class="id">${v.id}</span>${dep?'<span class="dim"> └</span>':""}${v.per&&v.ind?`<span class="tag ${v.per}">${esc(PER[v.per]||v.per)}</span>`:""}${(v.anak||[]).length?`<button type="button" class="tgb" data-tg="${v.id}" title="Sembunyikan/tampilkan ${v.anak.length} sub-variabel">${v.anak.length} sub ▾</button>`:""}<span class="kel">${esc(v.kel)}</span><span class="nm">${esc(v.var)} ${descBtn(v.id)}</span><span class="pill">${esc(v.res)}</span>${v.a?'<span class="pill" style="background:var(--warn-bg);color:var(--warn)" title="Diekstraksi otomatis dari halaman/PDF SATUSEHAT, belum dicek manual">otomatis</span>':""}${v.hilang?`<span class="st st-warn" title="Variabel ini tidak lagi ada di playbook SATUSEHAT; isinya disimpan di sini sebagai arsip">arsip · hilang sejak ${esc(v.hilang)}</span>`:""}${v.baru?`<span class="st st-ok" title="Variabel ini belum ada pada snapshot sebelumnya">baru · ${esc(v.baru)}</span>`:""}${v.rev?'<span class="tag rev" title="Ada revisi kontributor yang sudah diterapkan pada variabel ini">direvisi</span>':""}${badge(g)}${revBtn(v.id)}${v.frek?`<span class="freq">${esc(v.frek)}</span>`:""}${mu}${v.cat?`<span class="note">${esc(v.cat)}</span>`:""}${v.sup&&v.sup.length?`<span class="note">${v.sup.length} elemen pelengkap dari playbook lain ditampilkan di bawah baris variabel ini.</span>`:""}</td>`)+c+"</tr>"});
  });});
  document.getElementById("out").innerHTML=h+(n?"":'<tr><td colspan="5" class="dim">Tidak ada variabel yang cocok dengan filter.</td></tr>')+"</tbody></table></div>";
  document.getElementById("count").textContent=n+" variabel";}
@@ -547,8 +549,51 @@ function renderH(){const qq=q.value.toLowerCase().trim(),out=document.getElement
   <div class="dim" style="font-size:11.5px;margin:2px 0 6px">Induk: ${x.m.map(i=>`<a class="lk" href="#${i}" data-go="${VB[i].t}" data-id="${i}">${esc(VB[i].t)} · ${esc(VB[i].var)} (${i})</a>`).join(" · ")}</div>
   <div class="tbl"><table class="mx"><thead><tr><th>Sub-variabel</th>${cols.map(t=>`<th>${esc(t)}</th>`).join("")}</tr></thead><tbody>${x.rows.map(r=>`<tr><td>${esc(r.label)}${r.gid?` <a class="lk" href="#${r.gid}" data-go="K" data-id="${r.gid}">${r.gid}</a>`:""}</td>${cols.map(t=>{const ids=r.by[t]||[];return `<td>${ids.length?ids.map(i=>`<a class="lk" href="#${i}" data-go="${t}" data-id="${i}" title="${esc(VB[i].var)}">✓</a>`).join(" "):'<span class="dim">—</span>'}</td>`}).join("")}</tr>`).join("")}</tbody></table></div></div>`}).join("");
  out.innerHTML=h||'<div class="dim" style="padding:12px">Tidak ada yang cocok.</div>';document.getElementById("count").textContent=hs.length+" konsep induk";mark(out);}
+let PANTAU=null;
+async function loadPantau(){
+ if(PANTAU!==null) return PANTAU;
+ try{const r=await fetch("versi-modul.json?t="+Date.now(),{cache:"no-store"});PANTAU=r.ok?await r.json():false;}catch(e){PANTAU=false;}
+ return PANTAU;}
+const STBADGE={terkini:["st-ok","Terkini"],berubah:["st-bad","Ada pembaruan"],tertinggal:["st-warn","Tertinggal"],baru:["st-warn","Modul baru"]};
+function renderPANTAU(){
+ const o=document.getElementById("out");
+ o.innerHTML='<p class="dim">Memuat status pantauan…</p>';
+ document.getElementById("count").textContent="";
+ loadPantau().then(P=>{
+  if(!P){o.innerHTML='<div class="doc"><h2>Status pantauan</h2><p>Berkas <code>versi-modul.json</code> belum tersedia di samping halaman ini. Jalankan <code>python src/cek_update.py</code> lalu unggah hasilnya ke <code>docs/</code>.</p></div>';return;}
+  const r=P.ringkas||{};
+  const rows=(P.modul||[]).slice().sort((a,b)=>{
+    const rank=x=>x.status==="berubah"?0:x.status==="tertinggal"?1:x.status==="baru"?2:3;
+    return rank(a)-rank(b)||(a.slug||"").localeCompare(b.slug||"");});
+  let h=`<div class="doc"><h2>Status pantauan pembaruan SATUSEHAT</h2>
+  <p>Dicek terakhir <b>${esc(P.dicek_pada||"?")}</b> · dataset halaman ini dari crawl <b>${esc((P.crawl_dataset||"").slice(0,10)||"?")}</b>.
+  Dari <b>${r.total||rows.length}</b> modul di situs SATUSEHAT: <b>${r.terkini||0}</b> sudah sama dengan data di sini, <b>${r.berubah||0}</b> berbeda, <b>${r.baru||0}</b> belum pernah diambil.</p>
+  <p class="dim">Pengecekan membandingkan tanggal “Terakhir disunting”, versi teratas di tabel Riwayat Perubahan, dan jumlah blok halaman — yang terakhir untuk menangkap suntingan yang tidak menambah entri riwayat. Halaman ini tidak bisa menghubungi situs SATUSEHAT sendiri (diblokir lintas-domain), jadi isinya adalah hasil pengecekan terakhir yang dijalankan pengelola.</p>
+  <table><thead><tr><th>Modul</th><th>Status</th><th>Versi di situs</th><th>Disunting</th><th>Dasar data di sini</th></tr></thead><tbody>`;
+  for(const m of rows){
+    const b=STBADGE[m.status]||["st-uni",m.status||"?"];
+    const dasar=m.kurasi_manual?`kurasi manual ${esc(m.kurasi_manual)}`:(m.data_kita?`${esc(m.data_kita.versi||"-")} · ${esc(m.data_kita.disunting||"-")}`:"sama dengan situs");
+    h+=`<tr><td><a class="lk" href="${esc(m.url||"#")}" target="_blank" rel="noopener">${esc(m.judul||m.slug)}</a><br><span class="id">${esc(m.slug||"")}</span></td>
+    <td><span class="st ${b[0]}">${esc(b[1])}</span></td><td>${esc(m.versi||"-")}<br><span class="dim" style="font-size:11px">${esc(m.versi_tanggal||"")}</span></td>
+    <td>${esc(m.disunting||"-")}</td><td>${dasar}</td></tr>`;
+    if(m.versi_perubahan) h+=`<tr><td colspan="5" class="dim" style="font-size:12px">${esc(m.versi_perubahan)}</td></tr>`;
+  }
+  h+=`</tbody></table>
+  <h2>Variabel yang hilang dari playbook</h2>
+  <p>Variabel yang pernah ada lalu dihapus SATUSEHAT <b>tidak dibuang</b> dari dokumentasi ini. Isinya tetap tersimpan dan diberi tanda <span class="st st-warn">arsip</span> beserta tanggal terakhir terlihat, jadi versi lamanya masih bisa dibaca. Cari di kolom pencarian dengan kata <code>arsip</code>, atau buka use case-nya.</p>`;
+  const arsip=D.V.filter(v=>v.hilang);
+  if(arsip.length){
+   const per={}; arsip.forEach(v=>{(per[v.t]=per[v.t]||[]).push(v)});
+   h+=`<p><b>${arsip.length}</b> variabel arsip di ${Object.keys(per).length} use case:</p><ul>`;
+   for(const t of Object.keys(per).sort()) h+=`<li><b>${esc(t)}</b> (${per[t].length}): ${per[t].slice(0,8).map(v=>esc(v.var)).join(" · ")}${per[t].length>8?" …":""}</li>`;
+   h+="</ul>";
+  } else h+="<p class=\"dim\">Belum ada variabel yang tercatat hilang.</p>";
+  h+="</div>";
+  o.innerHTML=h; mark(o);
+ });}
 function render(){if(view==="H"){vsel.hidden=ssel.hidden=true;document.getElementById("stats").hidden=true;document.getElementById("openall").hidden=document.getElementById("closeall").hidden=true;tsel.value=view;renderH();return;}
  if(view==="REV"){vsel.hidden=ssel.hidden=true;document.getElementById("stats").hidden=true;document.getElementById("openall").hidden=document.getElementById("closeall").hidden=true;tsel.value=view;renderREV();return;}
+ if(view==="PANTAU"){vsel.hidden=ssel.hidden=true;document.getElementById("stats").hidden=true;document.getElementById("openall").hidden=document.getElementById("closeall").hidden=true;tsel.value=view;renderPANTAU();return;}
  if(view==="DOC"){vsel.hidden=ssel.hidden=true;document.getElementById("stats").hidden=true;document.getElementById("openall").hidden=document.getElementById("closeall").hidden=true;tsel.value=view;const o=document.getElementById("out");o.innerHTML=`<article class="doc">${D.DOC}</article>`;document.getElementById("count").textContent="";mark(o);return;}
  const r=view==="R";vsel.hidden=r;ssel.hidden=r;document.getElementById("stats").hidden=r;if(!r){fillVsel();stats();}const k=view==="K";document.getElementById("openall").hidden=!k;document.getElementById("closeall").hidden=!k;
  r?renderR():(k?renderK():renderTitle());tsel.value=view;if(!r)mark(document.getElementById("out"));

@@ -303,7 +303,7 @@ for rt,R in sorted(RS.items()):
     RSOUT[rt]={"nv":nv,"npar":len({HI.ROOT.get(i,i) for i in R["vars"]}),"titles":titles,"tv":tv,"els":els,"unused":[c for c in canon if c not in used],"core":core,"miss":miss,"stdonly":R.get("stdonly",[]),"canon":bool(canon)}
 
 # ---------------- Deskripsi variabel ----------------
-RAW=json.load(open(_D('satusehat_playbook_raw_20261007.json')))
+RAW=json.load(open(_D('satusehat_playbook_raw_20261230.json')))
 PDFJ=json.load(open(_D('satusehat_playbook_pdf_20261007.json')))["modules"]
 AUTO=json.load(open(_D('satusehat_playbook_auto_extract.json')))
 URL={"ANC":"https://satusehat.kemkes.go.id/platform/docs/id/interoperability/anc/","RJ":"https://satusehat.kemkes.go.id/platform/docs/id/interoperability/rme-rawat-jalan/"}
